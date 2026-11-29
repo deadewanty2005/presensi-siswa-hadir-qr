@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HadirQR — Presensi Siswa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--cyan:#06b6d4;--bg:#f3f6fc;--ink:#172033;--muted:#68758b;--line:#e5eaf2;--green:#0f9f6e}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#14213d,#1d4ed8);color:white;padding:26px max(20px,calc((100% - 1120px)/2));}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#ffffff20;display:grid;place-items:center;font-size:25px}
+header h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#dbeafe;font-size:13px}
+.wrap{max-width:1120px;margin:24px auto;padding:0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.tab{border:0;border-radius:11px;padding:11px 16px;font-weight:700;cursor:pointer;background:#e6edfb;color:#24406c}
+button.primary,.tab.active{background:var(--blue);color:white}button.dark{background:var(--navy);color:white}button.danger{background:#fee2e2;color:#b91c1c}button.light{background:#eef2f7;color:#334155}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 26px #1e3a8a0a;margin-bottom:18px}
+h2{font-size:19px;margin:0 0 6px}h3{font-size:15px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.stat{padding:17px;border-radius:14px;background:#f4f7ff}.stat b{display:block;font-size:25px;color:#1d4ed8}.stat span{font-size:12px;color:var(--muted)}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #d9e1ed;border-radius:10px;font:inherit;background:white}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:170px}
+#qrcode{display:flex;justify-content:center;margin:18px auto;min-height:30px}#reader{max-width:420px;margin:15px auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:#52627a;background:#f8faff}
+.tablewrap{overflow:auto}.badge{display:inline-block;border-radius:30px;padding:4px 9px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800}
+.notice{padding:13px 15px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.55;margin:14px 0}
+.warn{background:#fff7ed;color:#9a3412}.hidden{display:none!important}.center{text-align:center}.bigicon{font-size:42px;margin-bottom:8px}
+footer{text-align:center;padding:20px;color:#8490a3;font-size:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.panel{padding:17px}.stat{padding:12px}.stat b{font-size:21px}header{padding:22px 18px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">▦</div><div><h1>HadirQR</h1><p>Sistem Presensi Siswa Berbasis QR Code</p></div></div></header>
+<main class="wrap">
+<div class="tabs">
+<button class="tab active" data-page="guru">👩‍🏫 Dashboard Guru</button>
+<button class="tab" data-page="siswa">📱 Presensi Siswa</button>
+<button class="tab" data-page="data">📋 Data Kehadiran</button>
+</div>
+
+<section id="guru" class="page">
+<div class="panel">
+<h2>Selamat datang, Guru!</h2><p class="muted">Buat sesi presensi dan tampilkan QR Code untuk dipindai siswa.</p>
+<div class="grid">
+<div>
+<label>Nama sekolah</label><input id="school" value="SMA Negeri 1">
+<label>Mata pelajaran / kegiatan</label><input id="subject" placeholder="Contoh: PJOK — Bola Voli">
+<label>Kelas</label><input id="className" placeholder="Contoh: X IPA 1">
+<div class="row"><div><label>Tanggal</label><input id="date" type="date"></div><div><label>Jam sesi</label><input id="time" type="time"></div></div>
+<button class="primary" style="margin-top:16px" onclick="createSession()">Buat QR Presensi</button>
+</div>
+<div class="center">
+<h3>QR Code Presensi Aktif</h3><div id="qrcode"></div><div id="sessionInfo" class="muted">Belum ada sesi presensi.</div>
+<button class="light" onclick="window.print()">Cetak QR / Simpan PDF</button>
+</div>
+</div>
+<div class="notice warn"><b>Catatan penting:</b> Versi demo ini menyimpan data di browser/perangkat yang digunakan. Untuk presensi sungguhan dari banyak HP dan rekap langsung ke dashboard guru, aplikasi perlu dihubungkan ke database/server online.</div>
+</div>
+<div class="stats">
+<div class="stat"><b id="totalToday">0</b><span>Total presensi hari ini</span></div>
+<div class="stat"><b id="totalPresent">0</b><span>Hadir</span></div>
+<div class="stat"><b id="totalClass">0</b><span>Sesi tersimpan</span></div>
+</div>
+</section>
+
+<section id="siswa" class="page hidden">
+<div class="panel">
+<h2>Presensi Siswa</h2><p class="muted">Isi identitas, lalu pindai QR Code yang ditampilkan guru. Jika kamera tidak tersedia, masukkan kode sesi secara manual.</p>
+<div class="grid">
+<div>
+<label>Nama lengkap</label><input id="studentName" placeholder="Masukkan nama lengkap">
+<label>NIS / NISN</label><input id="studentId" placeholder="Masukkan nomor induk siswa">
+<label>Kelas</label><input id="studentClass" placeholder="Contoh: X IPA 1">
+<label>Status kehadiran</label><select id="status"><option>Hadir</option><option>Izin</option><option>Sakit</option></select>
+<label>Kode sesi (opsional jika memindai QR)</label><input id="sessionCode" placeholder="Kode dari guru">
+<button class="primary" onclick="submitManual()" style="margin-top:15px">Kirim Presensi</button>
+</div>
+<div class="center">
+<div class="bigicon">📷</div><h3>Pindai QR Code</h3>
+<div id="reader"></div>
+<button class="dark" onclick="startScanner()">Buka Kamera</button>
+<button class="light" onclick="stopScanner()">Tutup Kamera</button>
+<p class="muted">Izinkan akses kamera saat diminta browser. Kamera umumnya memerlukan HTTPS atau localhost.</p>
+</div>
+</div>
+<div id="scanMessage" class="notice hidden"></div>
+</div>
+</section>
+
+<section id="data" class="page hidden">
+<div class="panel">
+<div class="row" style="justify-content:space-between"><div><h2>Rekap Kehadiran</h2><p class="muted">Data yang tersimpan pada browser/perangkat ini.</p></div><div><button class="primary" onclick="exportCSV()">⬇ Unduh Excel / CSV</button> <button class="danger" onclick="clearData()">Hapus Data</button></div></div>
+<div class="row"><div><label>Filter tanggal</label><input id="filterDate" type="date" onchange="renderRecords()"></div><div><label>Cari nama / NIS</label><input id="search" placeholder="Ketik nama atau NIS..." oninput="renderRecords()"></div></div>
+<div class="tablewrap" style="margin-top:16px"><table><thead><tr><th>No</th><th>Nama</th><th>NIS</th><th>Kelas</th><th>Kegiatan</th><th>Tanggal & Jam</th><th>Status</th></tr></thead><tbody id="records"><tr><td colspan="7" class="center muted">Belum ada data presensi.</td></tr></tbody></table></div>
+</div>
+</section>
+</main>
+<footer>HadirQR • Media Pembelajaran Berbasis ICT</footer>
+<script>
+const $=id=>document.getElementById(id);
+let scanner=null, activeSession=null;
+const getRecords=()=>JSON.parse(localStorage.getItem('hadirq_records')||'[]');
+const getSessions=()=>JSON.parse(localStorage.getItem('hadirq_sessions')||'[]');
+const saveRecords=x=>localStorage.setItem('hadirq_records',JSON.stringify(x));
+const today=()=>new Date().toISOString().slice(0,10);
+$('date').value=today(); $('time').value=new Date().toTimeString().slice(0,5);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(b.dataset.page).classList.remove('hidden');if(b.dataset.page==='data')renderRecords();}));
+function createSession(){
+ const school=$('school').value.trim(),subject=$('subject').value.trim(),cls=$('className').value.trim();
+ if(!subject||!cls){alert('Isi mata pelajaran/kegiatan dan kelas terlebih dahulu.');return;}
+ const code='HQR-'+Math.random().toString(36).slice(2,8).toUpperCase();
+ activeSession={code,school,subject,cls,date:$('date').value,time:$('time').value};
+ const sessions=getSessions();sessions.push(activeSession);localStorage.setItem('hadirq_sessions',JSON.stringify(sessions));
+ $('qrcode').innerHTML='';new QRCode($('qrcode'),{text:JSON.stringify({app:'HadirQR',code}),width:190,height:190,colorDark:'#14213d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+ $('sessionInfo').innerHTML=`<b>${subject}</b><br>${cls} • ${activeSession.date} ${activeSession.time}<br>Kode: <b>${code}</b>`;
+ $('sessionCode').value=code;updateStats();
+}
+function findSession(code){return getSessions().find(s=>s.code===code);}
+function saveAttendance(code){
+ const name=$('studentName').value.trim(),nis=$('studentId').value.trim(),cls=$('studentClass').value.trim(),status=$('status').value;
+ if(!name||!nis||!cls){showMsg('Lengkapi nama, NIS, dan kelas terlebih dahulu.',true);return;}
+ const session=findSession(code);
+ if(!session){showMsg('Kode sesi tidak ditemukan pada perangkat ini. Pastikan QR dibuat di browser yang sama untuk demo ini.',true);return;}
+ const records=getRecords();
+ if(records.some(r=>r.nis===nis&&r.code===code)){showMsg('NIS ini sudah melakukan presensi pada sesi tersebut.',true);return;}
+ records.push({name,nis,studentClass:cls,subject:session.subject,sessionClass:session.cls,date:session.date,clock:new Date().toLocaleTimeString('id-ID'),status,code});
+ saveRecords(records);showMsg(`Presensi berhasil disimpan. Terima kasih, ${name}!`,false);updateStats();renderRecords();
+}
+function submitManual(){saveAttendance($('sessionCode').value.trim().toUpperCase());}
+function showMsg(msg,error){const el=$('scanMessage');el.textContent=msg;el.classList.remove('hidden');el.style.background=error?'#fff1f2':'#ecfdf5';el.style.color=error?'#9f1239':'#166534';}
+async function startScanner(){
+ if(!window.Html5Qrcode){showMsg('Pustaka pemindai belum termuat. Periksa koneksi internet.',true);return;}
+ if(scanner)return;
+ scanner=new Html5Qrcode('reader');
+ try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},decoded=>{
+  try{const data=JSON.parse(decoded);if(data.app==='HadirQR'){$('sessionCode').value=data.code;stopScanner();saveAttendance(data.code);}else showMsg('QR Code tidak dikenali.',true);}catch(e){$('sessionCode').value=decoded.trim();stopScanner();saveAttendance(decoded.trim().toUpperCase());}
+ },()=>{});}catch(e){scanner=null;showMsg('Kamera tidak dapat dibuka. Pastikan izin kamera diberikan dan halaman dibuka melalui HTTPS atau localhost.',true);}
+}
+async function stopScanner(){if(scanner){try{await scanner.stop();scanner.clear();}catch(e){}scanner=null;}}
+function renderRecords(){
+ const date=$('filterDate').value,query=$('search').value.toLowerCase();
+ const rows=getRecords().filter(r=>(!date||r.date===date)&&(!query||r.name.toLowerCase().includes(query)||r.nis.toLowerCase().includes(query)));
+ $('records').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.nis)}</td><td>${esc(r.studentClass)}</td><td>${esc(r.subject)}</td><td>${r.date} ${r.clock}</td><td><span class="badge">${esc(r.status)}</span></td></tr>`).join(''):'<tr><td colspan="7" class="center muted">Data tidak ditemukan.</td></tr>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function updateStats(){const rs=getRecords(),d=today();$('totalToday').textContent=rs.filter(r=>r.date===d).length;$('totalPresent').textContent=rs.filter(r=>r.date===d&&r.status==='Hadir').length;$('totalClass').textContent=getSessions().length;}
+function exportCSV(){
+ const rs=getRecords();if(!rs.length){alert('Belum ada data untuk diunduh.');return;}
+ const headers=['Nama','NIS','Kelas Siswa','Kegiatan','Kelas Sesi','Tanggal','Jam','Status','Kode Sesi'];
+ const lines=[headers,...rs.map(r=>[r.name,r.nis,r.studentClass,r.subject,r.sessionClass,r.date,r.clock,r.status,r.code])];
+ const csv='\uFEFF'+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));a.download='rekap-presensi-hadirqr.csv';a.click();URL.revokeObjectURL(a.href);
+}
+function clearData(){if(confirm('Yakin ingin menghapus seluruh data presensi dan sesi di browser ini?')){localStorage.removeItem('hadirq_records');localStorage.removeItem('hadirq_sessions');$('qrcode').innerHTML='';$('sessionInfo').textContent='Belum ada sesi presensi.';activeSession=null;renderRecords();updateStats();}}
+updateStats();renderRecords();
+</script>
+</body></html>
